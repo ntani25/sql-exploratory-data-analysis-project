@@ -1,0 +1,81 @@
+/*
+=============================================================================================
+Ranking Analysis
+=============================================================================================
+Purpose:
+    - To rank items (e.g., products, customers) based on performance or other metrics.
+    - To identify top performers or laggards.
+
+MySQL Functions Used:
+    - Window Ranking Functions: RANK(), DENSE_RANK(), ROW_NUMBER(), LIMIT
+    - Clauses: GROUP BY, ORDER BY
+=============================================================================================
+*/
+
+-- WHich 5 products generate the highest revenue?
+
+SELECT
+p.product_name,
+SUM(f.sales_amount) AS total_revenue
+FROM
+fact_sales f
+LEFT JOIN dim_products p
+ON p.product_key = f.product_key
+GROUP BY p.product_name
+ORDER by total_revenue DESC
+LIMIT 5;
+
+SELECT *
+FROM (
+SELECT
+p.product_name,
+SUM(f.sales_amount) AS total_revenue,
+ROW_NUMBER() OVER (ORDER BY SUM(f.sales_amount) DESC) AS rank_products
+FROM
+fact_sales f
+LEFT JOIN dim_products p
+ON p.product_key = f.product_key
+GROUP BY p.product_name) t
+WHERE rank_products <= 5
+;
+
+-- What are the 5 worst-performing products in terms of sales?
+
+SELECT
+p.product_name,
+SUM(f.sales_amount) AS total_revenue
+FROM
+fact_sales f
+LEFT JOIN dim_products p
+ON p.product_key = f.product_key
+GROUP BY p.product_name
+ORDER by total_revenue ASC
+LIMIT 5;
+
+-- Find the top 10 customers who have generated the highest revenue
+
+SELECT *
+FROM (
+SELECT
+c.customer_key, c.first_name, c.last_name, SUM(f.sales_amount) AS total_revenue,
+ROW_NUMBER() OVER(ORDER BY SUM(f.sales_amount) DESC) AS rank_customer
+FROM
+fact_sales f
+LEFT JOIN dim_customers c
+ON c.customer_key = f.customer_key
+GROUP BY c.customer_key, c.first_name, c.last_name) t
+WHERE rank_customer <= 10;
+
+-- The 3 customers with the fewest orders placed
+
+SELECT *
+FROM (
+SELECT
+c.customer_key, c.first_name, c.last_name, COUNT(DISTINCT f.order_number) AS total_orders,
+ROW_NUMBER() OVER(ORDER BY COUNT(DISTINCT f.order_number) ASC) AS rank_customer
+FROM
+fact_sales f
+LEFT JOIN dim_customers c
+ON c.customer_key = f.customer_key
+GROUP BY c.customer_key, c.first_name, c.last_name) t
+WHERE rank_customer <= 3;
